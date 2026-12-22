@@ -71,9 +71,8 @@ delta_stats = [
     "<22.5",
     "<30",
 ]
-BASE = np.array(
-    [0.4116, 0.657, 0.6074, 0.24, 24.49, 18.24, 0.3192, 0.5916, 0.7056]
-)  # base results of STL
+# Table 2 STL row in delta_stats order, with percentages expressed as fractions.
+BASE = np.array([0.3830, 0.6376, 0.68, 0.28, 25.01, 19.21, 0.3014, 0.5720, 0.6915])
 SIGN = np.array([1, 1, 0, 0, 0, 0, 1, 1, 1])
 KK = np.ones(9) * -1
 

@@ -1263,6 +1263,7 @@ GRADIENT_METHODS = dict(
     cagrad=CAGrad,
     nashmtl=NashMTL,
     imtl=IMTLG,
+    dbmtl=DBMTL,
     dibsmtl=DiBSMTL,
     dibsmtl_multi_step=DiBSMTL_Multi_Step,
     famo=FAMO,

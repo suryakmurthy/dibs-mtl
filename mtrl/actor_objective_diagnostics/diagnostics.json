@@ -1,0 +1,75 @@
+{
+  "seed": 7,
+  "transformed_task_id": 8,
+  "transform": "x + x^3",
+  "run_dir": null,
+  "checkpoint_step": null,
+  "replay_chunk": null,
+  "task_losses": [
+    {
+      "task_id": 3,
+      "loss_before": 10.727848052978516,
+      "loss_after": 10.727848052978516,
+      "gradient_norm_before": 25.52039134661705,
+      "gradient_norm_after": 25.52039134661705
+    },
+    {
+      "task_id": 7,
+      "loss_before": 11.397743225097656,
+      "loss_after": 11.397743225097656,
+      "gradient_norm_before": 27.08901847033094,
+      "gradient_norm_after": 27.08901847033094
+    },
+    {
+      "task_id": 8,
+      "loss_before": 10.373282432556152,
+      "loss_after": 1126.5902099609375,
+      "gradient_norm_before": 23.822433057918403,
+      "gradient_norm_after": 7714.060497449258
+    }
+  ],
+  "combined_gradients": {
+    "dibs": {
+      "norm_before": 0.0017298078739947053,
+      "norm_after": 0.0017298079297235363,
+      "norm_ratio": 1.000000032216775,
+      "cosine_similarity": 0.9999999999999984,
+      "angle_degrees": 3.2207636834293705e-06,
+      "max_abs_gradient_difference": 5.820766091346741e-11
+    },
+    "nash_fresh": {
+      "norm_before": 1.7320508637810432,
+      "norm_after": 1.827108432884942,
+      "norm_ratio": 1.054881511329517,
+      "cosine_similarity": 0.9997326937526247,
+      "angle_degrees": 1.3248046975003358,
+      "max_abs_gradient_difference": 0.037687838077545166
+    },
+    "nash_cached_nominal_weights": {
+      "norm_before": 1.7320508615306116,
+      "norm_after": 208.41918168475536,
+      "norm_ratio": 120.33086690108831,
+      "cosine_similarity": 0.902553094525771,
+      "angle_degrees": 25.504283737495342,
+      "max_abs_gradient_difference": 69.20356911420822
+    }
+  },
+  "nash_fresh_solver": {
+    "before": {
+      "status": "optimal",
+      "weights": [
+        0.024001336076893864,
+        0.023064182739703083,
+        0.026898679590375264
+      ]
+    },
+    "after": {
+      "status": "optimal_inaccurate",
+      "weights": [
+        0.025901869340981775,
+        0.02597854232170137,
+        7.960041954372952e-05
+      ]
+    }
+  }
+}

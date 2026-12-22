@@ -25,4 +25,5 @@ builder:
     encoder_tau: 0.05
   radius: ${agent.optimizers.actor.lr}
   update_weights_every: 1
+  actor_objective_transform_task: null
   multitask_cfg: ${agent.multitask}

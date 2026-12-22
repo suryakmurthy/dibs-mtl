@@ -94,7 +94,8 @@ class Agent(grad_manipulation_agent.Agent):
         cfg_to_load_model: Optional[ConfigType] = None,
         should_complete_init: bool = True,
         update_weights_every: int = 1,
-        radius: float = 1.0
+        radius: float = 1.0,
+        actor_objective_transform_task: Optional[int] = None,
     ):
         """dibsMTL algorithm."""
         agent_cfg_copy = deepcopy(agent_cfg)
@@ -112,6 +113,7 @@ class Agent(grad_manipulation_agent.Agent):
             multitask_cfg=multitask_cfg,
             agent_cfg=agent_cfg_copy,
             device=device,
+            actor_objective_transform_task=actor_objective_transform_task,
         )
         self.agent._compute_gradient = self._compute_gradient
         self._rng = np.random.default_rng()
@@ -132,48 +134,46 @@ class Agent(grad_manipulation_agent.Agent):
         self.step = 0
         self.id = np.random.randint(10000)
 
+    def _task_gradients(
+        self,
+        task_loss: TensorType,
+        parameters: List[TensorType],
+        retain_graph: bool,
+        allow_unused: bool,
+    ) -> TensorType:
+        vectors = []
+        for index, loss in enumerate(task_loss):
+            gradients = torch.autograd.grad(
+                loss,
+                parameters,
+                retain_graph=retain_graph or index < len(task_loss) - 1,
+                allow_unused=allow_unused,
+            )
+            vectors.append(torch.nn.utils.parameters_to_vector(
+                [gradient.contiguous() for gradient in gradients]
+            ))
+        return torch.stack(vectors)
+
     def _compute_gradient(
         self,
-        loss: TensorType,  # batch x 1
+        loss: TensorType,
         parameters: List[TensorType],
         step: int,
         component_names: List[str],
         env_metadata: grad_manipulation_agent.EnvMetadata,
         retain_graph: bool = False,
         allow_unused: bool = False,
-        max_steps: float = 1
+        max_steps: int = 1,
     ) -> None:
-        task_loss = self._convert_loss_into_task_loss(
-            loss=loss, env_metadata=env_metadata
+        task_loss = self._task_losses_for_component(
+            loss, env_metadata, component_names
         )
-    
+
         self.step += 1
-        num_tasks = task_loss.shape[0]
-        grad = []
-
-        for index in range(num_tasks):
-            grad.append(
-                tuple(
-                    _grad.contiguous()
-                    for _grad in torch.autograd.grad(
-                        task_loss[index],
-                        parameters,
-                        retain_graph=(retain_graph or index != num_tasks - 1),
-                        allow_unused=allow_unused,
-                    )
-                )
-            )
-
-        grad_vec = torch.cat(
-            list(
-                map(lambda x: torch.nn.utils.parameters_to_vector(x).unsqueeze(0), grad)
-            ),
-            dim=0,
-        )  # num_tasks x dim
-        norms = grad_vec.norm(p=2, dim=1, keepdim=True) + 1e-10
-        unit_grads = grad_vec / norms
+        grad_vec = self._task_gradients(task_loss, parameters, retain_graph, allow_unused)
+        norms = grad_vec.norm(p=2, dim=1, keepdim=True)
+        unit_grads = grad_vec / torch.where(norms == 0, torch.ones_like(norms), norms)
         preferred_states = self.radius * unit_grads  # (n_tasks, total_param_dim)
-        beta_values = []
         # Initialize delta_theta
         delta_theta = torch.zeros_like(preferred_states[0])  # (total_param_dim,)
 
@@ -181,8 +181,6 @@ class Agent(grad_manipulation_agent.Agent):
             # Distance of delta_theta to each preferred state
             diffs = delta_theta.unsqueeze(0) - preferred_states  # (n_tasks, total_param_dim)
             dists = diffs.norm(p=2, dim=1)  # (n_tasks,)
-            norms_flat = norms.view(-1)  # (n_tasks,)
-            beta_values.append((dists * (self.radius / max_steps)) / norms_flat)  # Still (n_tasks,)
             # Weighted sum of unit gradients
             dibs_direction = (dists.unsqueeze(1) * unit_grads).sum(dim=0)  # (total_param_dim,)
 
@@ -192,7 +190,7 @@ class Agent(grad_manipulation_agent.Agent):
             # Project if norm exceeds self.radius
             delta_norm = delta_theta_new.norm(p=2)
             if delta_norm > self.radius:
-                delta_theta_new = delta_theta_new * (self.radius / delta_norm)
+                delta_theta = delta_theta_new * (self.radius / delta_norm)
                 break
 
             delta_theta = delta_theta_new

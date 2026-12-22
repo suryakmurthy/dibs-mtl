@@ -1,6 +1,5 @@
 # DiBS MTRL
 
-[![CircleCI](https://circleci.com/gh/facebookresearch/mtrl.svg?style=svg&circle-token=8cc8eb1b9666a65e27a21c39b5d5398744365894)](https://circleci.com/gh/facebookresearch/mtrl)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/facebookresearch/mtrl/blob/main/LICENSE)
 [![Python 3.6+](https://img.shields.io/badge/python-3.6+-blue.svg)](https://www.python.org/downloads/release/python-360/)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
@@ -9,7 +8,7 @@
 ---
 
 ## Overview  
-This repository contains the MTRL experiments used in **"Monotonic Transformation Invariant Multi-task Learning."**
+This directory contains the multi-task reinforcement learning experiments for the accompanying submission.
 
 This codebase builds on the [MTRL Repository](https://github.com/facebookresearch/mtrl).  
 Our experiments are performed on [MetaWorld Benchmarks](https://github.com/Farama-Foundation/Metaworld).
@@ -53,10 +52,9 @@ If you use MTRL in your research, please cite it using the following BibTeX entr
 
 ### Quick Commands
 
-1. **Clone the repository**
+1. **Extract the submission archive and open the experiment directory**
    ```bash
-   git clone <this_repo_url>
-   cd <this_repo>
+   cd dibs-mtl/mtrl
    ```
 
 2. **Create and activate a conda environment**
@@ -82,7 +80,7 @@ If you use MTRL in your research, please cite it using the following BibTeX entr
 
 5. **Run methods**
    ```bash
-   # From the repo root
+   # From dibs-mtl/mtrl
    bash run_{method}.sh
    ```
 
@@ -100,4 +98,32 @@ You can inspect or modify the transform implementation in:
   (additional transformation equations are listed in the comments)
 
 After editing the `transform_flag`, re-run your experiment to apply the new transform settings.
+
+## Test actor-objective invariance
+
+From `mtrl/`, run the paired CPU check with the MTRL Python dependencies installed. It runs the project's SAC actor, critic, and update code on synthetic replay data and compares the task gradients, combined actor gradient, and optimizer step.
+
+```bash
+python test_actor_objective_invariance.py --task-id 8 --seed 7
+```
+
+The check prints each task's scalar actor loss and gradient norm before and after the transform. It also reports the norm, cosine similarity, and angle of the combined actor gradient before the optimizer step. Add `--output-dir diagnostics` to save the numerical summary in `diagnostics.json` and the gradient vectors in `gradient_vectors.npz`. With CVXPY and ECOS installed, add `--compare-nash` to apply the repository's Nash-MTL aggregation to the same captured SAC task gradients. This compares freshly solved Nash weights and a shared cache fitted on the nominal gradients.
+
+To use a trained MT10 checkpoint, supply the run directory containing `config.json` and `model/`, the saved checkpoint step, and a trusted replay chunk containing the selected task and at least one other task.
+
+```bash
+python test_actor_objective_invariance.py \
+  --run-dir /path/to/run --checkpoint-step 30000 \
+  --replay-chunk /path/to/run/buffer/20000_29999.pt --task-id 8
+```
+
+To train transformed DiBS-MTL and Nash-MTL, activate the MTRL and MetaWorld environment and run the launcher from `mtrl/` on a CUDA machine. Nash-MTL requires CVXPY with ECOS.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 bash run_mt10_actor_invariance.sh 1
+```
+
+The launcher runs each method once, sequentially on one GPU, with the same seed and the legacy full-run budget of 2,000,000 vector steps. It uses the legacy evaluation setting `experiment.eval_freq=10000`. DiBS-MTL uses radius 0.025 and Nash-MTL refreshes its weights every 100 gradient calls. Logs and checkpoints go into separate run directories under `logs/`. Add `--dry-run` before the seed to preview the two commands.
+
+Both methods apply `x + x^3` to task ID 8's scalar SAC actor loss after averaging its replay samples. Environment reward transformations are disabled.
 

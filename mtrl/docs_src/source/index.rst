@@ -6,10 +6,8 @@
 MTRL: MultiTask Reinforcement Learning Algorithms
 ========================================================
 
-|CircleCI| |License| |Python Version| |Code style: black| |Zulip Chat|
+|License| |Python Version| |Code style: black| |Zulip Chat|
 
-.. |CircleCI| image:: https://circleci.com/gh/facebookresearch/mtrl.svg?style=svg&circle-token=61cea522f4b782028e6631198f2ad17d2b93be05
-   :target: https://circleci.com/gh/facebookresearch/mtrl
 .. |License| image:: https://img.shields.io/badge/License-MIT-green.svg
 .. |Python Version| image:: https://img.shields.io/badge/python-3.6+-blue.svg
 .. |Code style: black| image:: https://img.shields.io/badge/code%20style-black-000000.svg

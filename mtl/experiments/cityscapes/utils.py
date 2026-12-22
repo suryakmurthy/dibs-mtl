@@ -44,10 +44,8 @@ delta_stats = [
     "abs err",
     "rel err",
 ]
-BASE = np.array(
-    #[0.3830, 0.6376, 0.6754, 0.2780, 25.01, 19.21, 0.3014, 0.5720, 0.6915]
-    [0.7401, 0.9316, 0.0125, 27.77]
-)  # base results from CAGrad
+# Table 3 STL row, with segmentation percentages expressed as fractions.
+BASE = np.array([0.7401, 0.9316, 0.0125, 27.77])
 SIGN = np.array([1, 1, 0, 0])
 KK = np.ones(4) * -1
 

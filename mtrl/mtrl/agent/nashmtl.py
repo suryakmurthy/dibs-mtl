@@ -95,6 +95,7 @@ class Agent(grad_manipulation_agent.Agent):
         cfg_to_load_model: Optional[ConfigType] = None,
         should_complete_init: bool = True,
         update_weights_every: int = 1,
+        actor_objective_transform_task: Optional[int] = None,
     ):
         print("update_weights_every:", update_weights_every)
         """NashMTL algorithm."""
@@ -112,6 +113,7 @@ class Agent(grad_manipulation_agent.Agent):
             multitask_cfg=multitask_cfg,
             agent_cfg=agent_cfg_copy,
             device=device,
+            actor_objective_transform_task=actor_objective_transform_task,
         )
         self.agent._compute_gradient = self._compute_gradient
         self._rng = np.random.default_rng()
@@ -144,8 +146,8 @@ class Agent(grad_manipulation_agent.Agent):
         allow_unused: bool = False,
     ) -> None:
 
-        task_loss = self._convert_loss_into_task_loss(
-            loss=loss, env_metadata=env_metadata
+        task_loss = self._task_losses_for_component(
+            loss, env_metadata, component_names
         )
         if (self.step % self.update_weights_every) == 0: 
             self.step += 1

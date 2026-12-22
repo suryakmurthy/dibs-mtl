@@ -1,6 +1,6 @@
 # DiBS-MTL
 
-Code used for the multi-task learning results for _*Monotonic Transformation Invariant Multi-task Learning*_. This codebase is built on the repository released by the authors of *Improvable Gap Balancing for Multi-Task Learning*.
+Code for the supervised multi-task learning experiments in the accompanying submission. This codebase is built on the repository released by the authors of *Improvable Gap Balancing for Multi-Task Learning*.
 
 ## Setup environment
 

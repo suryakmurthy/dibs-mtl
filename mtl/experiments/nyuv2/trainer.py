@@ -1,7 +1,9 @@
+import json
 import logging
-import os
+import sys
 import time
 from argparse import ArgumentParser
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -9,11 +11,10 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader
 from tqdm import trange
 
-import sys
-sys.path.append("../..")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from experiments.nyuv2.data import NYUv2
 from experiments.nyuv2.models import SegNet, SegNetMtan
-from experiments.nyuv2.utils import ConfMatrix, delta_fn, depth_error, normal_error, stl_eval_mean
+from experiments.nyuv2.utils import ConfMatrix, delta_fn, delta_stats, depth_error, normal_error, stl_eval_mean
 from experiments.utils import (
     common_parser,
     extract_weight_method_parameters_from_args,
@@ -56,8 +57,8 @@ def calc_loss(x_pred, x_output, task_type):
 
 def main(path, lr, bs, device):
     timestr = time.strftime("%Y%m%d-%H%M%S")
-    os.makedirs("./logs", exist_ok=True)
-    log_file = f"./logs/{timestr}_{args.loss_method}_{args.gradient_method}_seed{args.seed}_log.txt"
+    args.log_dir.mkdir(parents=True, exist_ok=True)
+    log_file = args.log_dir / f"{timestr}_{args.loss_method}_{args.gradient_method}_seed{args.seed}_log.txt"
 
     # Nets
     model = dict(segnet=SegNet(), mtan=SegNetMtan())[args.model]
@@ -91,6 +92,9 @@ def main(path, lr, bs, device):
     gradient_weight_method = GradientWeightMethods(
         args.gradient_method, n_tasks=3, device=device, **gradient_weight_methods_parameters[args.gradient_method]
     )
+    gradient_options = {}
+    if args.gradient_method == "dibsmtl_multi_step":
+        gradient_options["max_steps"] = args.dibs_steps
 
     # optimizer
     optimizer = torch.optim.Adam(
@@ -113,6 +117,7 @@ def main(path, lr, bs, device):
     # best model to test
     best_epoch = None
     best_eval = 0
+    best_result = None
 
     # print result head
     print(
@@ -166,6 +171,7 @@ def main(path, lr, bs, device):
                 task_specific_parameters=list(model.task_specific_parameters()),
                 last_shared_parameters=list(model.last_shared_parameters()),
                 representation=features,
+                **gradient_options,
             )
 
             optimizer.step()
@@ -294,9 +300,16 @@ def main(path, lr, bs, device):
                 test_avg_cost[1:3] = conf_mat.get_metrics()
 
                 # Test Delta_m
-                test_delta_m = delta_fn(
-                    test_avg_cost[[1, 2, 4, 5, 7, 8, 9, 10, 11]]
-                )
+                test_metrics = test_avg_cost[[1, 2, 4, 5, 7, 8, 9, 10, 11]]
+                test_delta_m = delta_fn(test_metrics)
+            best_result = dict(
+                gradient_method=args.gradient_method,
+                seed=args.seed,
+                epoch=epoch + 1,
+                validation_delta_m=float(val_delta_m),
+                test_delta_m=float(test_delta_m),
+                test_metrics=dict(zip(delta_stats, test_metrics.tolist())),
+            )
             test_result = f"TEST: {test_avg_cost[0]:.4f} {test_avg_cost[1]:.4f} {test_avg_cost[2]:.4f} | " \
                           f"{test_avg_cost[3]:.4f} {test_avg_cost[4]:.4f} {test_avg_cost[5]:.4f} | " \
                           f"{test_avg_cost[6]:.4f} {test_avg_cost[7]:.2f} {test_avg_cost[8]:.2f} " \
@@ -312,6 +325,8 @@ def main(path, lr, bs, device):
     print(train_time_log, end='')
     with open(log_file, mode="a") as log_f:
         log_f.write(train_time_log)
+    if args.results_json is not None:
+        args.results_json.write_text(json.dumps(best_result, indent=2, allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":
@@ -335,7 +350,12 @@ if __name__ == "__main__":
         default=True,
         help="data augmentations"
     )
+    parser.add_argument("--dibs-steps", type=int, default=5, help="inner steps for multi-step DiBS-MTL")
+    parser.add_argument("--log-dir", type=Path, default=Path("logs"))
+    parser.add_argument("--results-json", type=Path, help="write the selected epoch's full-precision metrics")
     args = parser.parse_args()
+    if args.n_epochs < 1 or args.dibs_steps < 1:
+        parser.error("--n-epochs and --dibs-steps must be positive")
 
     # set seed
     set_seed(args.seed)

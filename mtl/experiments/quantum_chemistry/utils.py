@@ -67,22 +67,8 @@ multiply_indx = [2, 3, 5, 6, 7, 8, 9]
 
 n_tasks = len(target_idx)
 
-# stl results
-BASE = np.array(
-    [
-        0.0671,
-        0.1814,
-        60.576,
-        53.915,
-        0.5027,
-        4.539,
-        58.838,
-        64.244,
-        63.852,
-        66.223,
-        0.07212,
-    ]
-)
+# Table 4 STL row in the units used to report the MAEs.
+BASE = np.array([0.07, 0.18, 60.60, 53.90, 0.50, 4.53, 58.80, 64.20, 63.80, 66.20, 0.07])
 
 SIGN = np.array([0] * n_tasks)
 KK = np.ones(n_tasks) * -1

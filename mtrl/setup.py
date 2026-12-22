@@ -48,12 +48,11 @@ setuptools.setup(
     name="mtrl",
     version=get_version("mtrl/__init__.py"),
     author="Shagun Sodhani, Amy Zhang",
-    author_email="sshagunsodhani@gmail.com, amyzhang@fb.com",
     description="MTRL: Multi Task RL Algorithms",
     long_description=open("README.md").read(),
     long_description_content_type="text/markdown",
     install_requires=base_requirements,
-    url="https://github.com/facbookresearch/mtrl",
+    url="https://github.com/facebookresearch/mtrl",
     packages=setuptools.find_packages(
         exclude=["*.tests", "*.tests.*", "tests.*", "tests", "docs", "docsrc"]
     ),

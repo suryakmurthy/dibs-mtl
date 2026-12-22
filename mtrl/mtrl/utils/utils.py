@@ -6,7 +6,7 @@ import pathlib
 import random
 import re
 import subprocess  # noqa: S404
-from typing import Any, Iterator, List, TypeVar, Union
+from typing import Any, Iterator, List, Optional, TypeVar, Union
 
 import numpy as np
 import torch
@@ -55,17 +55,15 @@ def make_dir(path: str) -> str:
     return path
 
 
-def get_current_commit_id() -> str:
-    """Get current commit id.
-
-    Returns:
-        str: current commit id.
-    """
-    command = "git rev-parse HEAD"
-    commit_id = (
-        subprocess.check_output(command.split()).strip().decode("utf-8")  # noqa: S603
-    )
-    return commit_id
+def get_current_commit_id() -> Optional[str]:
+    """Get the current commit ID when Git metadata is available."""
+    try:
+        output = subprocess.check_output(  # noqa: S603
+            ["git", "rev-parse", "HEAD"], stderr=subprocess.DEVNULL
+        )
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        return None
+    return output.strip().decode("utf-8")
 
 
 def has_uncommitted_changes() -> bool:

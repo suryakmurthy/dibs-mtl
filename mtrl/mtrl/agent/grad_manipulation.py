@@ -33,8 +33,14 @@ class Agent(wrapper.Agent):
         device: torch.device,
         cfg_to_load_model: Optional[ConfigType] = None,
         should_complete_init: bool = True,
+        actor_objective_transform_task: Optional[int] = None,
     ):
         """Base Class for Gradient Manipulation Algorithms."""
+        if actor_objective_transform_task is not None and not (
+            0 <= actor_objective_transform_task < multitask_cfg["num_envs"]
+        ):
+            raise ValueError("actor_objective_transform_task must be a zero-based task ID")
+        self.actor_objective_transform_task = actor_objective_transform_task
         agent_cfg_copy = deepcopy(agent_cfg)
         OmegaConf.set_struct(agent_cfg_copy, False)
         agent_cfg_copy.cfg_to_load_model = None
@@ -107,6 +113,21 @@ class Agent(wrapper.Agent):
         ).scatter_add_(0, env_metadata.env_index, loss)
         task_loss = task_loss[env_metadata.unique_env_index.squeeze(1)]
         task_loss = task_loss / env_metadata.env_index_count.float().unsqueeze(1)
+        return task_loss
+
+    def _task_losses_for_component(
+        self, loss: TensorType, env_metadata: EnvMetadata, component_names: List[str]
+    ) -> TensorType:
+        task_loss = self._convert_loss_into_task_loss(loss, env_metadata)
+        task_id = self.actor_objective_transform_task
+        if task_id is None or "actor" not in component_names:
+            return task_loss
+
+        # Transform the task mean, including its entropy term, before differentiation.
+        selected = env_metadata.unique_env_index.squeeze(1) == task_id
+        task_loss = task_loss.clone()
+        selected_loss = task_loss[selected]
+        task_loss[selected] = selected_loss + selected_loss.pow(3)
         return task_loss
 
     def _compute_gradient(

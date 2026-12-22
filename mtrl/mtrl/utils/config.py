@@ -155,16 +155,12 @@ def _process_setup_config(config: ConfigType) -> ConfigType:
     current_commit_id = utils.get_current_commit_id()
     if not setup_config.git.commit_id:
         setup_config.git.commit_id = current_commit_id
-    else:
-        # if the commit id is already set, assert that the commit id (in the
-        # config) is the same as the current commit id.
-        if setup_config.git.commit_id != current_commit_id:
-            raise RuntimeError(
-                f"""The current commit id ({current_commit_id}) does
-                 not match the commit id from the config
-                 ({setup_config.git.commit_id})"""
-            )
-    if setup_config.git.has_uncommitted_changes == "":
+    elif current_commit_id is not None and setup_config.git.commit_id != current_commit_id:
+        raise RuntimeError(
+            f"The current commit id ({current_commit_id}) does not match "
+            f"the commit id from the config ({setup_config.git.commit_id})"
+        )
+    if current_commit_id is not None and setup_config.git.has_uncommitted_changes == "":
         setup_config.git.has_uncommitted_changes = utils.has_uncommitted_changes()
 
     if not setup_config.date:

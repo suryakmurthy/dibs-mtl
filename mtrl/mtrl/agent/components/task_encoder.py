@@ -3,6 +3,7 @@
 
 import json
 
+import hydra
 import torch
 import torch.nn as nn
 
@@ -36,7 +37,10 @@ class TaskEncoder(base_component.Component):
         """
         super().__init__()
         if pretrained_embedding_cfg.should_use:
-            with open(pretrained_embedding_cfg.path_to_load_from) as f:
+            embedding_path = hydra.utils.to_absolute_path(
+                pretrained_embedding_cfg.path_to_load_from
+            )
+            with open(embedding_path) as f:
                 metadata = json.load(f)
             ordered_task_list = pretrained_embedding_cfg.ordered_task_list
             pretrained_embedding = torch.Tensor(
